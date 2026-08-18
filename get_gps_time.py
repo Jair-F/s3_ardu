@@ -1,5 +1,6 @@
 import datetime
 import argparse
+import sys
 
 from pymavlink import mavutil
 from pymavlink.dialects.v20.ardupilotmega import MAVLink_gps_raw_int_message
@@ -26,8 +27,8 @@ def find_end_point(log_file: str) -> datetime.datetime | None:
             
     all_offsets.sort()
     
-    print(f"Total parsed chronological messages: {len(all_offsets)}")
-    print("Scanning log messages from back to front...")
+    # print(f"Total parsed chronological messages: {len(all_offsets)}")
+    # print("Scanning log messages from back to front...")
     
     for offset in reversed(all_offsets):
         mlog.filehandle.seek(offset)
@@ -60,13 +61,13 @@ def find_start_point(log_file:str) -> datetime.datetime|None:
     return None
 
 
-def get_name_from_log(log_file:str)->str:
+def get_name_from_log(log_file:str)->tuple[datetime.datetime|None]:
     first_gps_time = find_start_point(log_file)
     last_gps_time = find_end_point(log_file)
 
-    fmt = "%Y_%m_%d_%H-%M-%S"
-    log_name = F"{first_gps_time.strftime(fmt)}---{last_gps_time.strftime(fmt)}"
-    return log_name
+    return first_gps_time, last_gps_time
+
+    
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
@@ -80,4 +81,14 @@ if __name__ == "__main__":
 
     args = parser.parse_args()
 
-    print(get_name_from_log(args.log))
+    first_gps_time, last_gps_time = get_name_from_log(args.log)
+
+    if first_gps_time == None or last_gps_time == None:
+        print("ERROR doesnt found 2 valid GPS messages in log")
+        sys.exit(-1)
+
+    fmt = "%Y_%m_%d_%H-%M-%S"
+    start_time_str = first_gps_time.strftime(fmt) if first_gps_time else first_gps_time
+    end_time_str = last_gps_time.strftime(fmt) if last_gps_time else last_gps_time
+
+    print(F"{start_time_str}---{end_time_str}")
