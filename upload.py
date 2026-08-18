@@ -2,8 +2,10 @@ import argparse
 from pathlib import Path
 import boto3
 from botocore.exceptions import ClientError
+from types_boto3_s3 import S3Client
 
-def get_metadata()->str:
+
+def get_metadata() -> str:
     shared_readme_content = f"""# Directory Profile: test
     
     ### Storage Provenance
@@ -19,7 +21,7 @@ def get_metadata()->str:
 
     return shared_readme_content
 
-def check_object_exists(s3_client, bucket_name, key):
+def check_object_exists(s3_client:S3Client, bucket_name:str, key:str):
     """Helper function to check if an object already exists in S3."""
     try:
         s3_client.head_object(Bucket=bucket_name, Key=key)
@@ -33,7 +35,7 @@ def check_object_exists(s3_client, bucket_name, key):
 
 
 def upload_directory_with_shared_metadata(
-    dir_path, bucket_name, base_directory, vehicle_tag, endpoint, username, password
+    dir_path:str, bucket_name:str, base_directory:str, vehicle_tag:str, endpoint:str, username:str, password:str, force_overwrite:bool=False
 ):
     # Initialize the S3 client using provided credentials
     session = boto3.Session(
@@ -62,7 +64,7 @@ def upload_directory_with_shared_metadata(
 
     # 1. Check/Upload the single shared Metadata.md file
     try:
-        if check_object_exists(s3_client, bucket_name, shared_readme_key):
+        if not force_overwrite and check_object_exists(s3_client, bucket_name, shared_readme_key):
             print(f"Skipped - already exists: {shared_readme_key}")
         else:            
             s3_client.put_object(
@@ -102,7 +104,7 @@ def upload_directory_with_shared_metadata(
                     ContentType=content_type,
                     Tagging=f"vehicle={vehicle_tag}",
                     Metadata={
-                        "vehicle": str(vehicle_tag),
+                        # "vehicle": str(vehicle_tag),
                         "linked-metadata-key": shared_readme_key,
                     },
                 )
@@ -149,6 +151,12 @@ if __name__ == "__main__":
         default="password1234",
         help="AWS Secret Access Key / Password",
     )
+    parser.add_argument(
+        "--force",
+        type=bool,
+        default=False,
+        help="force overwrite if file exists",
+    )
 
     args = parser.parse_args()
 
@@ -160,4 +168,5 @@ if __name__ == "__main__":
         endpoint=args.url,
         username=args.username,
         password=args.password,
+        force_overwrite=args.force,
     )

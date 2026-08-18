@@ -1,1 +1,4 @@
 boto3
+types-boto3[s3]
+pymavlink
+astropy
